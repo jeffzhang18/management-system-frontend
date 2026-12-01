@@ -26,6 +26,7 @@ import { ExportModal } from "./export-modal";
 import { type ExportFormat, exportRecords } from "./export-records";
 import { type CreateRecordFormPayload, RecordFormModal } from "./record-form-modal";
 import { RecordList } from "./record-list";
+import { TodoPanel } from "./todo-panel";
 import {
 	compareWorkRecords,
 	getRecordTheme,
@@ -739,6 +740,8 @@ export default function RecordPage() {
 					</Button>
 				</PageActions>
 			</Flex>
+
+			<TodoPanel themes={themes} onCompleted={reloadData} />
 
 			<Workspace>
 				<CalendarCard ref={calendarCardRef} styles={{ body: { padding: isMobile ? "8px 8px 4px" : "12px 16px 8px" } }}>

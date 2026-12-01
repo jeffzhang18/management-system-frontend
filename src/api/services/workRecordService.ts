@@ -57,6 +57,51 @@ export interface ImportWorkRecordsReq {
 	records: CreateWorkRecordReq[];
 }
 
+export interface UpdateWorkRecordReq {
+	recordDate: string;
+	title: string;
+	themeId: number;
+	startTime?: string | null;
+	endTime?: string | null;
+	contentMd?: string | null;
+}
+
+export interface WorkRecordTodoDetail {
+	id: number;
+	title: string;
+	themeId: number | null;
+	theme: Omit<WorkRecordThemeDetail, "sortNo"> | null;
+	isPinned: boolean;
+	sortNo: number;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface CreateWorkRecordTodoReq {
+	title: string;
+	themeId?: number;
+}
+
+export interface UpdateWorkRecordTodoReq {
+	title: string;
+	themeId?: number | null;
+	isPinned?: boolean;
+}
+
+export interface CompleteWorkRecordTodoReq {
+	recordDate: string;
+}
+
+export interface CompleteWorkRecordTodoRes {
+	todoId: number;
+	record: WorkRecordDetail;
+}
+
+export interface DeleteWorkRecordTodoRes {
+	id: number;
+	deletedAt: string;
+}
+
 export interface ImportWorkRecordsRes {
 	total: number;
 	succeeded: number;
@@ -105,6 +150,7 @@ enum WorkRecordApi {
 	Calendar = "/work-records/calendar",
 	Contributions = "/work-records/contributions",
 	Records = "/work-records",
+	Todos = "/work-record-todos",
 	Themes = "/work-records/themes",
 	Export = "/work-records/export",
 	Import = "/work-records/import",
@@ -148,6 +194,26 @@ const createTheme = (data: CreateWorkRecordThemeReq) =>
 const getRecordDetail = (id: string | number) => apiClient.get<WorkRecordDetail>({ url: `${WorkRecordApi.Records}/${id}` });
 
 const createRecord = (data: CreateWorkRecordReq) => apiClient.post<WorkRecordDetail>({ url: WorkRecordApi.Records, data });
+
+const updateRecord = (id: string | number, data: UpdateWorkRecordReq) =>
+	apiClient.put<WorkRecordDetail>({ url: `${WorkRecordApi.Records}/${id}`, data });
+
+const getTodos = () => apiClient.get<WorkRecordTodoDetail[]>({ url: WorkRecordApi.Todos });
+
+const createTodo = (data: CreateWorkRecordTodoReq) =>
+	apiClient.post<WorkRecordTodoDetail>({ url: WorkRecordApi.Todos, data });
+
+const updateTodo = (id: string | number, data: UpdateWorkRecordTodoReq) =>
+	apiClient.put<WorkRecordTodoDetail>({ url: `${WorkRecordApi.Todos}/${id}`, data });
+
+const reorderTodos = (ids: number[]) =>
+	apiClient.put<WorkRecordTodoDetail[]>({ url: `${WorkRecordApi.Todos}/reorder`, data: { ids } });
+
+const completeTodo = (id: string | number, data: CompleteWorkRecordTodoReq) =>
+	apiClient.post<CompleteWorkRecordTodoRes>({ url: `${WorkRecordApi.Todos}/${id}/complete`, data });
+
+const deleteTodo = (id: string | number) =>
+	apiClient.delete<DeleteWorkRecordTodoRes>({ url: `${WorkRecordApi.Todos}/${id}` });
 
 const deleteRecord = (id: string | number) => apiClient.delete<DeleteWorkRecordRes>({ url: `${WorkRecordApi.Records}/${id}` });
 
@@ -211,6 +277,13 @@ export default {
 	createTheme,
 	getRecordDetail,
 	createRecord,
+	updateRecord,
+	getTodos,
+	createTodo,
+	updateTodo,
+	reorderTodos,
+	completeTodo,
+	deleteTodo,
 	deleteRecord,
 	importRecords,
 	generateAiReport,

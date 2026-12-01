@@ -1,5 +1,7 @@
 import {
+	Checkbox,
 	ColorPicker,
+	DatePicker,
 	Flex,
 	Form,
 	Input,
@@ -30,6 +32,8 @@ interface RecordFormValues {
 	description?: string;
 	theme?: string;
 	time?: [Dayjs, Dayjs];
+	date?: Dayjs;
+	allDay?: boolean;
 }
 
 export interface CreateRecordFormPayload {
@@ -41,28 +45,75 @@ export interface CreateRecordFormPayload {
 	endTime?: string;
 }
 
+export interface EditRecordInitialValues {
+	date: string;
+	title: string;
+	theme?: string;
+	description?: string;
+	startTime?: string;
+	endTime?: string;
+}
+
+export interface EditRecordFormPayload {
+	date: string;
+	title: string;
+	theme?: string;
+	description?: string;
+	startTime: string | null;
+	endTime: string | null;
+}
+
 interface Props {
 	open: boolean;
 	date: Dayjs;
 	themes: RecordThemeOption[];
+	mode?: "create" | "edit";
+	initialValues?: EditRecordInitialValues;
 	onCancel: () => void;
-	onCreate: (value: CreateRecordFormPayload) => Promise<void> | void;
+	onCreate?: (value: CreateRecordFormPayload) => Promise<void> | void;
+	onSubmit?: (value: EditRecordFormPayload) => Promise<void> | void;
 	onAddTheme: (theme: RecordThemeOption) => Promise<RecordThemeOption | void> | RecordThemeOption | void;
-	onImport: (file: File) => Promise<boolean>;
+	onImport?: (file: File) => Promise<boolean>;
 }
+
+const parseTimeValue = (value: string) => {
+	const [hour, minute] = value.split(":").map(Number);
+	return dayjs().hour(hour).minute(minute).second(0).millisecond(0);
+};
+
+const toEditFormValues = (initial: EditRecordInitialValues): RecordFormValues => {
+	const fallbackStart = dayjs().minute(0).second(0).millisecond(0);
+	const hasTime = Boolean(initial.startTime && initial.endTime);
+	return {
+		title: initial.title,
+		description: initial.description,
+		theme: initial.theme || undefined,
+		date: dayjs(initial.date),
+		allDay: !hasTime,
+		time:
+			initial.startTime && initial.endTime
+				? [parseTimeValue(initial.startTime), parseTimeValue(initial.endTime)]
+				: [fallbackStart, fallbackStart.add(1, "hour")],
+	};
+};
 
 export function RecordFormModal({
 	open,
 	date,
 	themes,
+	mode = "create",
+	initialValues,
 	onCancel,
 	onCreate,
+	onSubmit,
 	onAddTheme,
 	onImport,
 }: Props) {
 	const { t } = useTranslation();
 	const [form] = Form.useForm<RecordFormValues>();
-	const [creationMode, setCreationMode] = useState<"quick" | "detail">("quick");
+	const isEdit = mode === "edit";
+	const [storedCreationMode, setCreationMode] = useState<"quick" | "detail">("quick");
+	const creationMode = isEdit ? "detail" : storedCreationMode;
 	const [contentMode, setContentMode] = useState<"edit" | "preview">("edit");
 	const [detailToggleDrag, setDetailToggleDrag] = useState<number | null>(null);
 	const detailToggleDragStart = useRef({ x: 0, offset: 0 });
@@ -73,6 +124,9 @@ export function RecordFormModal({
 	const [themeColor, setThemeColor] = useState("#1677ff");
 	const hasThemeOptions = themes.length > 0;
 	const description = Form.useWatch("description", form) ?? "";
+	const allDay = Form.useWatch("allDay", form) ?? false;
+	const initialValuesRef = useRef(initialValues);
+	initialValuesRef.current = initialValues;
 
 	const startDetailToggleDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
@@ -120,6 +174,11 @@ export function RecordFormModal({
 		}
 	}, [form, open, themes]);
 
+	useEffect(() => {
+		if (!open || !isEdit || !initialValuesRef.current) return;
+		form.setFieldsValue(toEditFormValues(initialValuesRef.current));
+	}, [form, isEdit, open]);
+
 	const close = () => {
 		form.resetFields();
 		setCreationMode("quick");
@@ -151,13 +210,13 @@ export function RecordFormModal({
 
 	return (
 		<RecordModal
-			title={t("sys.record.form.title", { date: date.format("YYYY-MM-DD") })}
+			title={isEdit ? t("sys.record.edit.title") : t("sys.record.form.title", { date: date.format("YYYY-MM-DD") })}
 			open={open}
 			centered
 			onCancel={close}
 			footer={
 				<Flex justify="space-between" align="center" gap={8} style={{ width: "100%" }}>
-					{creationMode === "detail" ? (
+					{creationMode === "detail" && !isEdit ? (
 						<Flex align="center" gap={4}>
 							<Upload accept="application/json,.json" showUploadList={false} beforeUpload={onImport}>
 								<Button type="button" variant="outline">
@@ -206,31 +265,48 @@ export function RecordFormModal({
 							{t("sys.record.form.cancel")}
 						</Button>
 						<Button type="button" onClick={() => form.submit()}>
-							{creationMode === "quick" ? t("sys.record.form.quickSave") : t("sys.record.form.save")}
+							{isEdit
+								? t("sys.record.edit.save")
+								: creationMode === "quick"
+									? t("sys.record.form.quickSave")
+									: t("sys.record.form.save")}
 						</Button>
 					</Flex>
 				</Flex>
 			}			width={creationMode === "quick" ? 520 : 600}
 			destroyOnClose
 		>
-			<CreationSwitch
-				block
-				value={creationMode}
-				onChange={(value) => setCreationMode(value as "quick" | "detail")}
-				options={[
-					{ label: t("sys.record.form.quickCreate"), value: "quick" },
-					{ label: t("sys.record.form.detailCreate"), value: "detail" },
-				]}
-			/>
+			{!isEdit && (
+				<CreationSwitch
+					block
+					value={creationMode}
+					onChange={(value) => setCreationMode(value as "quick" | "detail")}
+					options={[
+						{ label: t("sys.record.form.quickCreate"), value: "quick" },
+						{ label: t("sys.record.form.detailCreate"), value: "detail" },
+					]}
+				/>
+			)}
 			<Form
 				className="record-form"
 				form={form}
 				layout="vertical"
-				initialValues={{ theme: themes[0]?.value }}
+				initialValues={isEdit && initialValues ? toEditFormValues(initialValues) : { theme: themes[0]?.value }}
 				preserve
 				onFinish={async (values) => {
 					try {
-						await onCreate({
+						if (isEdit) {
+							await onSubmit?.({
+								date: values.date?.format("YYYY-MM-DD") ?? date.format("YYYY-MM-DD"),
+								title: values.title.trim(),
+								theme: values.theme,
+								description: values.description?.trim() || undefined,
+								startTime: values.allDay ? null : (values.time?.[0].format("HH:mm") ?? null),
+								endTime: values.allDay ? null : (values.time?.[1].format("HH:mm") ?? null),
+							});
+							return;
+						}
+						await onCreate?.({
 							date: date.format("YYYY-MM-DD"),
 							title: values.title.trim(),
 							description: creationMode === "detail" ? values.description?.trim() || undefined : undefined,
@@ -254,6 +330,15 @@ export function RecordFormModal({
 				>
 					<Input autoFocus maxLength={200} showCount placeholder={t("sys.record.form.recordTitlePlaceholder")} />
 				</Form.Item>
+				{isEdit && (
+					<Form.Item
+						name="date"
+						label={t("sys.record.edit.date")}
+						rules={[{ required: true, message: t("sys.record.edit.dateRequired") }]}
+					>
+						<DatePicker allowClear={false} style={{ width: "100%" }} />
+					</Form.Item>
+				)}
 				{creationMode === "quick" && hasThemeOptions && (
 					<Form.Item name="theme" label={t("sys.record.form.theme")}>
 						<Select
@@ -318,9 +403,31 @@ export function RecordFormModal({
 								)}
 							</Form.Item>
 						)}
-						<Form.Item name="time" label={t("sys.record.form.time")}>
-							<GuidedTimeRangePicker />
-						</Form.Item>
+						{isEdit && (
+							<Form.Item name="allDay" valuePropName="checked" style={{ marginBottom: 8 }}>
+								<Checkbox>{t("sys.record.edit.allDay")}</Checkbox>
+							</Form.Item>
+						)}
+						{(!isEdit || !allDay) && (
+							<Form.Item
+								name="time"
+								label={t("sys.record.form.time")}
+								rules={
+									isEdit
+										? [
+												{
+													validator: (_, value?: [Dayjs, Dayjs]) =>
+														value && value[0].format("HH:mm") < value[1].format("HH:mm")
+															? Promise.resolve()
+															: Promise.reject(new Error(t("sys.record.edit.timeInvalid"))),
+												},
+											]
+										: undefined
+								}
+							>
+								<GuidedTimeRangePicker />
+							</Form.Item>
+						)}
 						<Form.Item
 							label={
 								<Flex justify="space-between" align="center" style={{ width: "100%" }}>
