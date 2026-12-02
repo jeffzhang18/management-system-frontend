@@ -488,6 +488,8 @@
 				"cancel": "Cancel",
 				"delete": "Delete to-do",
 				"deleteConfirm": "Delete this to-do?",
+				"expand": "Expand to-dos",
+				"collapse": "Collapse to-dos",
 				"titleRequired": "Please enter the to-do content"
 			},
 			"edit": {

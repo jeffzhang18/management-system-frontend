@@ -1,7 +1,8 @@
 import { Empty, List, Pagination, Popconfirm, Space, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { Icon } from "@/components/icon";
+import { themeVars } from "@/theme/theme.css";
 import { Button } from "@/ui/button";
 import {
 	getRecordTheme,
@@ -18,9 +19,20 @@ interface Props {
 	onDelete: (id: string) => void;
 	enablePagination?: boolean;
 	pageSize?: number;
+	highlightId?: string;
+	highlightMode?: "flight" | "flash";
 }
 
-const RecordList = ({ records, themes, onSelect, onDelete, enablePagination = false, pageSize = 8 }: Props) => {
+const RecordList = ({
+	records,
+	themes,
+	onSelect,
+	onDelete,
+	enablePagination = false,
+	pageSize = 8,
+	highlightId,
+	highlightMode = "flash",
+}: Props) => {
 	const { t } = useTranslation();
 	const isEmpty = records.length === 0;
 
@@ -43,6 +55,7 @@ const RecordList = ({ records, themes, onSelect, onDelete, enablePagination = fa
 					const theme = getRecordTheme(record.theme, themes);
 					return (
 						<List.Item
+							data-highlight={record.id === highlightId ? highlightMode : undefined}
 							actions={[
 								<Popconfirm
 									key="delete"
@@ -101,6 +114,20 @@ const RecordList = ({ records, themes, onSelect, onDelete, enablePagination = fa
 export { RecordList };
 export default RecordList;
 
+const recordFlash = keyframes`
+	0% {
+		background: color-mix(in srgb, ${themeVars.colors.palette.primary.default} 18%, transparent);
+	}
+	100% {
+		background: transparent;
+	}
+`;
+
+const recordReveal = keyframes`
+	0% { opacity: 0; }
+	100% { opacity: 1; }
+`;
+
 const ListContainer = styled.div<{ $pageSize?: number }>`
 	display: flex;
 	flex: 1;
@@ -130,6 +157,16 @@ const ListContainer = styled.div<{ $pageSize?: number }>`
 		min-height: 0;
 		align-items: center;
 		overflow: hidden;
+	}
+	.record-list.ant-list .ant-list-item[data-highlight="flash"] {
+		animation: ${recordFlash} 1.2s ease-out;
+	}
+	.record-list.ant-list .ant-list-item[data-highlight="flight"] {
+		opacity: 0;
+	}
+	.record-list.ant-list .ant-list-item[data-highlight="flight"][data-revealed="true"] {
+		opacity: 1;
+		animation: ${recordReveal} 240ms ease-out;
 	}
 	.record-list.ant-list .ant-list-item-meta {
 		min-width: 0;

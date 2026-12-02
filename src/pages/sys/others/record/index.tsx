@@ -6,7 +6,11 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import styled from "styled-components";
-import type { CreateWorkRecordReq, WorkRecordContributionItem } from "@/api/services/workRecordService";
+import type {
+	CreateWorkRecordReq,
+	WorkRecordContributionItem,
+	WorkRecordDetail,
+} from "@/api/services/workRecordService";
 import workRecordService from "@/api/services/workRecordService";
 import { Icon } from "@/components/icon";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -96,6 +100,8 @@ export default function RecordPage() {
 	const [themes, setThemes] = useState<RecordThemeOption[]>([]);
 	const [calendarLoading, setCalendarLoading] = useState(false);
 	const [dayLoading, setDayLoading] = useState(false);
+	const [highlight, setHighlight] = useState<{ id: string; mode: "flight" | "flash" }>();
+	const highlightTimerRef = useRef<number | undefined>(undefined);
 	const [exportCount, setExportCount] = useState(0);
 	const [contributions, setContributions] = useState<WorkRecordContributionItem[]>([]);
 	const [contributionsLoading, setContributionsLoading] = useState(false);
@@ -313,6 +319,52 @@ export default function RecordPage() {
 		monthStart,
 		selectedDateKey,
 	]);
+
+	const handleTodoCompleted = useCallback(
+		(detail: WorkRecordDetail, flying: boolean) => {
+			const record = mapWorkRecordDetail(detail);
+			if (!record.date) return;
+			const insertRecord = (records: WorkRecord[]) =>
+				[...records.filter((item) => item.id !== record.id), record].sort(compareWorkRecords);
+
+			if (record.date === selectedDateKey) setDayRecords(insertRecord);
+
+			const cachedRecords = hoverRecordsByDateRef.current[record.date];
+			if (cachedRecords) {
+				const nextRecords = insertRecord(cachedRecords);
+				hoverRecordsByDateRef.current[record.date] = nextRecords;
+				setHoverRecordsByDate((previous) => ({ ...previous, [record.date]: nextRecords }));
+			}
+
+			const summary = mapCalendarSummaryItem({
+				id: detail.id,
+				recordDate: detail.recordDate,
+				color: detail.theme?.color ?? "",
+			});
+			setCalendarRecords((previous) =>
+				previous.some((item) => item.id === summary.id) ? previous : [...previous, summary],
+			);
+
+			if (dayjs(record.date).year() === contributionYear) {
+				setContributions((previous) => {
+					const existing = previous.find((item) => dayjs(item.date).format("YYYY-MM-DD") === record.date);
+					const records = Number(existing?.records ?? 0) + 1;
+					const level = (records >= 7 ? 4 : records >= 4 ? 3 : records >= 2 ? 2 : 1) as WorkRecordContributionItem["level"];
+					const next = { date: record.date, records, level };
+					return existing
+						? previous.map((item) => (item === existing ? { ...item, records, level } : item))
+						: [...previous, next];
+				});
+			}
+
+			setHighlight({ id: record.id, mode: flying ? "flight" : "flash" });
+			window.clearTimeout(highlightTimerRef.current);
+			highlightTimerRef.current = window.setTimeout(() => setHighlight(undefined), 1600);
+		},
+		[contributionYear, selectedDateKey],
+	);
+
+	useEffect(() => () => window.clearTimeout(highlightTimerRef.current), []);
 
 	const selectDate = useCallback((date: Dayjs) => {
 		const key = dateKey(date);
@@ -741,7 +793,7 @@ export default function RecordPage() {
 				</PageActions>
 			</Flex>
 
-			<TodoPanel themes={themes} onCompleted={reloadData} />
+			<TodoPanel themes={themes} onCompleted={handleTodoCompleted} />
 
 			<Workspace>
 				<CalendarCard ref={calendarCardRef} styles={{ body: { padding: isMobile ? "8px 8px 4px" : "12px 16px 8px" } }}>
@@ -753,6 +805,7 @@ export default function RecordPage() {
 
 				{!isMobile && (
 					<DayRecordCard
+						data-todo-fly-target="true"
 						title={
 							<DayCardTitle>
 								<span>
@@ -783,6 +836,8 @@ export default function RecordPage() {
 							themes={themes}
 							enablePagination
 							pageSize={5}
+							highlightId={highlight?.id}
+							highlightMode={highlight?.mode}
 							onSelect={(record) =>
 								navigate(`/record/detail/${record.id}`, { state: { from: "calendar", selectedDate: selectedDateKey } })
 							}

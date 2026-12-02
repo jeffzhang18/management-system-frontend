@@ -488,6 +488,8 @@
 				"cancel": "取消",
 				"delete": "删除待办",
 				"deleteConfirm": "确认删除这条待办？",
+				"expand": "展开待办",
+				"collapse": "折叠待办",
 				"titleRequired": "请输入待办内容"
 			},
 			"edit": {
