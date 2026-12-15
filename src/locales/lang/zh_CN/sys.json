@@ -447,6 +447,8 @@
 			"previousMonth": "上个月",
 			"nextMonth": "下个月",
 			"nextYear": "下一年",
+			"holidayOff": "休",
+			"holidayWork": "班",
 			"today": "今天",
 			"new": "新建",
 			"dayDetail": "当日详情",

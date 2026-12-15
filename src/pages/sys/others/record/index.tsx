@@ -12,6 +12,7 @@ import type {
 	WorkRecordDetail,
 } from "@/api/services/workRecordService";
 import workRecordService from "@/api/services/workRecordService";
+import holidayService, { type HolidayCalendarItem } from "@/api/services/holidayService";
 import { Icon } from "@/components/icon";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { themeVars } from "@/theme/theme.css";
@@ -99,6 +100,7 @@ export default function RecordPage() {
 	const [hoverRecordsByDate, setHoverRecordsByDate] = useState<Record<string, WorkRecord[]>>({});
 	const [themes, setThemes] = useState<RecordThemeOption[]>([]);
 	const [calendarLoading, setCalendarLoading] = useState(false);
+	const [holidayItems, setHolidayItems] = useState<HolidayCalendarItem[]>([]);
 	const [dayLoading, setDayLoading] = useState(false);
 	const [highlight, setHighlight] = useState<{ id: string; mode: "flight" | "flash" }>();
 	const highlightTimerRef = useRef<number | undefined>(undefined);
@@ -139,6 +141,8 @@ export default function RecordPage() {
 		}
 		return result;
 	}, [calendarRecords]);
+
+	const holidayByDate = useMemo(() => new Map(holidayItems.map((item) => [item.date, item])), [holidayItems]);
 
 	const loadRecordsForDate = useCallback((date: string) => {
 		const existing = dayRequestsRef.current.get(date);
@@ -220,6 +224,23 @@ export default function RecordPage() {
 	useEffect(() => {
 		void loadCalendarSummary(monthStart, monthEnd);
 	}, [loadCalendarSummary, monthEnd, monthStart]);
+
+	useEffect(() => {
+		let cancelled = false;
+		const rangeStart = dayjs(monthStart).subtract(7, "day").format("YYYY-MM-DD");
+		const rangeEnd = dayjs(monthEnd).add(7, "day").format("YYYY-MM-DD");
+		holidayService
+			.getHolidayCalendar(rangeStart, rangeEnd)
+			.then((items) => {
+				if (!cancelled) setHolidayItems(items);
+			})
+			.catch(() => {
+				if (!cancelled) setHolidayItems([]);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [monthEnd, monthStart]);
 
 	useEffect(() => {
 		void loadThemeList();
@@ -657,6 +678,7 @@ export default function RecordPage() {
 
 					const key = dateKey(date);
 					const dotItems = summaryByDate.get(key) ?? [];
+					const holiday = holidayByDate.get(key);
 					const hoverRecords = hoverRecordsByDate[key];
 					const isPopoverOpen = !createOpen && openPopoverDate === key;
 					const hasHiddenDots = dotItems.length > dotCapacity.full;
@@ -713,6 +735,11 @@ export default function RecordPage() {
 							}}
 						>
 							<DateNumber>{date.date()}</DateNumber>
+							{holiday && (
+								<HolidayBadge $offDay={holiday.isOffDay} title={holiday.name}>
+									{holiday.isOffDay ? t("sys.record.holidayOff") : t("sys.record.holidayWork")}
+								</HolidayBadge>
+							)}
 							<CellRecords data-record-dots="true" aria-label={t("sys.record.viewDate", { date: key })}>
 								{dotItems.slice(0, visibleDotCount).map((record) => (
 									<i key={record.id} aria-hidden="true" style={{ background: record.color }} />
@@ -1050,6 +1077,16 @@ const DateNumber = styled.span`
 		height: 20px;
 		font-size: 12px;
 	}
+`;
+const HolidayBadge = styled.span<{ $offDay: boolean }>`
+	position: absolute;
+	top: 4px;
+	right: 7px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1;
+	color: ${({ $offDay }) => ($offDay ? themeVars.colors.palette.primary.default : themeVars.colors.text.disabled)};
+	@media (max-width: 767px) { top: 3px; right: 4px; font-size: 10px; }
 `;
 const HoverContent = styled.div`
 	display: flex;

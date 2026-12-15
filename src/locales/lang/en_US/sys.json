@@ -447,6 +447,8 @@
 			"previousMonth": "Previous month",
 			"nextMonth": "Next month",
 			"nextYear": "Next year",
+			"holidayOff": "Off",
+			"holidayWork": "Work",
 			"today": "Today",
 			"new": "New",
 			"dayDetail": "Day Details",
