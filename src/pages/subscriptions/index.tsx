@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GlassInput, GlassSegmented } from "@zakisheriff/liquid-glass";
-import { Alert, App, Empty, Select, Skeleton, Table, Tag } from "antd";
+import { Alert, App, Empty, Skeleton, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
 	ArrowDownUp,
@@ -25,6 +24,9 @@ import subscriptionService, {
 	type Device,
 	type Subscription,
 } from "@/api/services/subscriptionService";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/store/settingStore";
 import { useUserInfo } from "@/store/userStore";
@@ -46,6 +48,7 @@ function initialCurrency(): Currency {
 }
 
 const EMPTY_SUBSCRIPTIONS: Subscription[] = [];
+const DEVICE_FILTERS = ["all", "phone", "computer", "other"] as const satisfies readonly (Device | "all")[];
 
 const SubscriptionTable = memo(function SubscriptionTable({
 	items,
@@ -350,13 +353,16 @@ export default function SubscriptionsPage() {
 				</div>
 				<div className="subscription-header-actions">
 					<div className="subscription-currency">
-						<ArrowDownUp size={15} />
-						<span className="sr-only">{label("displayCurrency")}</span>
-						<Select
-							aria-label={label("displayCurrency")}
+						<ArrowDownUp size={15} aria-hidden="true" />
+						<GlassSelect
+							label={label("displayCurrency")}
+							hideLabel
+							tempo="quick"
 							value={currency}
-							variant="borderless"
-							onChange={(value: Currency) => {
+							className="subscription-currency-select"
+							onValueChange={(next) => {
+								const value = currencies.find((option) => option === next);
+								if (!value) return;
 								setCurrency(value);
 								try {
 									localStorage.setItem("subscriptions.displayCurrency", value);
@@ -430,33 +436,38 @@ export default function SubscriptionsPage() {
 					</Button>
 				</div>
 				<div className="subscription-toolbar">
-					<GlassSegmented
+					<GlassTabs
 						aria-label={label("statusFilter")}
-						value={filter}
-						onChange={setFilter}
+						value={String(filter)}
+						onValueChange={(next) => setFilter(Number(next))}
 						size="sm"
-						intensity={1}
-						options={["all", "active", "upcoming", "ended"].map((key) => label(`filters.${key}`))}
+						className="subscription-filter-tabs"
+						options={["all", "active", "upcoming", "ended"].map((key, index) => ({
+							value: String(index),
+							label: label(`filters.${key}`),
+						}))}
 					/>
 					<div className="subscription-search-controls">
 						<GlassInput
-							intensity={1}
 							type="search"
+							size="sm"
 							value={search}
-							onChange={(event) => setSearch(event.target.value)}
-							onClear={() => setSearch("")}
+							onValueChange={(next) => setSearch(next)}
+							clearLabel={label("clear")}
 							placeholder={label("search")}
 							aria-label={label("search")}
 						/>
-						<Select
-							aria-label={label("deviceFilter")}
+						<GlassSelect
+							label={label("deviceFilter")}
+							hideLabel
+							tempo="quick"
 							value={device}
-							onChange={setDevice}
+							onValueChange={(next) => setDevice(DEVICE_FILTERS.find((value) => value === next) ?? "all")}
 							className="subscription-device-filter"
-							options={[
-								{ value: "all", label: label("allDevices") },
-								...["phone", "computer", "other"].map((value) => ({ value, label: label(`device.${value}`) })),
-							]}
+							options={DEVICE_FILTERS.map((value) => ({
+								value,
+								label: label(value === "all" ? "allDevices" : `device.${value}`),
+							}))}
 						/>
 					</div>
 				</div>

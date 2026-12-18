@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GlassInput, GlassSwitch } from "@zakisheriff/liquid-glass";
-import { Clock3, Pencil, Search, Settings2 } from "lucide-react";
+import { Clock3, Pencil, Search, Settings2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { ThemeMode } from "#/enum";
 import searchService, { type Bookmark, type Engine, type SearchSettings } from "@/api/services/searchService";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { useSettings } from "@/store/settingStore";
 import { useUserInfo } from "@/store/userStore";
-import { GlassAction, GlassPanel } from "../subscriptions/glass";
+import { GlassAction } from "../subscriptions/glass";
 import { BookmarkEditor } from "./bookmark-editor";
 import { Bookmarks } from "./bookmarks";
 import { History } from "./history";
@@ -173,7 +174,7 @@ function SearchContent({ userId }: { userId?: string }) {
 				</div>
 				<div className="search-top">
 					<h1 className="sr-only">{l("pageTitle")}</h1>
-					<GlassPanel className="search-bar" padding="0" radius="24px">
+					<div className="search-bar">
 						<form
 							onSubmit={(e) => {
 								e.preventDefault();
@@ -183,42 +184,40 @@ function SearchContent({ userId }: { userId?: string }) {
 							<EngineSelect
 								value={engine}
 								disabled={pending}
-								className="search-engine"
+								className="search-engine w-40 max-md:w-12"
 								onChange={(value) => {
 									setEngine(value);
 									setSearchFailed(false);
 								}}
 							/>
 							<GlassInput
-								className="search-query"
-								intensity={1}
-								tint="var(--primary)"
+								size="lg"
+								className="search-query w-full"
+								clearable={false}
+								end={
+									<button
+										type="button"
+										className="search-query-clear"
+										aria-label={l("clear")}
+										hidden={!query}
+										disabled={pending}
+										onClick={() => {
+											setQuery("");
+											setSearchFailed(false);
+											input.current?.focus();
+										}}
+									>
+										<X aria-hidden="true" />
+									</button>
+								}
 								ref={input}
 								aria-label={l("query")}
 								placeholder={l("placeholder")}
 								value={query}
-								onClear={() => {
-									setQuery("");
-									setSearchFailed(false);
-								}}
 								maxLength={1000}
 								disabled={pending}
-								onPointerDown={(event) => {
-									if (event.button !== 0 || document.activeElement !== event.currentTarget) return;
-									const animation = event.currentTarget
-										.closest(".search-bar")
-										?.getAnimations()
-										.find(
-											(animation) =>
-												animation instanceof CSSAnimation && animation.animationName === "search-focus-bloom",
-										);
-									if (animation) {
-										animation.currentTime = 0;
-										animation.play();
-									}
-								}}
-								onChange={(e) => {
-									setQuery(e.target.value);
+								onValueChange={(next) => {
+									setQuery(next);
 									setSearchFailed(false);
 								}}
 								onCompositionStart={() => {
@@ -232,12 +231,12 @@ function SearchContent({ userId }: { userId?: string }) {
 										e.preventDefault();
 								}}
 							/>
-							<GlassAction variant="filled" type="submit" disabled={pending} aria-label={l("search")}>
+							<GlassAction variant="filled" size="lg" type="submit" disabled={pending} aria-label={l("search")}>
 								<Search size={21} />
 								<span className="search-submit-label">{pending ? l("saving") : l("search")}</span>
 							</GlassAction>
 						</form>
-					</GlassPanel>
+					</div>
 				</div>
 				{error && (
 					<div role="alert" className="search-status search-error">
@@ -303,14 +302,11 @@ function SearchContent({ userId }: { userId?: string }) {
 					</div>
 				)}
 			</div>
-			<label className="search-incognito" htmlFor="search-incognito-toggle" title={l("incognitoHelp")}>
-				<span>{l("incognito")}</span>
-				<GlassSwitch
-					id="search-incognito-toggle"
-					intensity={1}
-					tint="var(--primary)"
-					aria-label={l("incognito")}
-					aria-describedby="search-incognito-help"
+			<div className="search-incognito" title={l("incognitoHelp")}>
+				<Switch
+					label={l("incognito")}
+					labelSide="left"
+					size="sm"
 					checked={incognito}
 					disabled={pending}
 					onChange={(value) => {
@@ -320,7 +316,7 @@ function SearchContent({ userId }: { userId?: string }) {
 						setError("");
 					}}
 				/>
-			</label>
+			</div>
 			<span id="search-incognito-help" className="sr-only">
 				{l("incognitoHelp")}
 			</span>

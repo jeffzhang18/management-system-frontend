@@ -1,5 +1,6 @@
 {
 	"search": {
+		"clear": "Clear",
 		"incognito": "Incognito",
 		"incognitoHelp": "For this page session only. Searches are not saved in this app; your browser and search engine may still keep records.",
 		"bookmarkActions": "Bookmark actions",

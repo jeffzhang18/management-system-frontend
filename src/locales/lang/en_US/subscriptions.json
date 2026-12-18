@@ -68,6 +68,7 @@
 		"filters": { "all": "All", "active": "Active", "upcoming": "Due soon", "ended": "Ended" },
 		"status": { "active": "Active", "scheduled": "Scheduled", "upcoming": "Due within 7 days", "ended": "Ended" },
 		"search": "Search software",
+		"clear": "Clear",
 		"deviceFilter": "Filter by device",
 		"allDevices": "All devices",
 		"loadFailed": "Could not load subscriptions. Please try again.",

@@ -68,6 +68,7 @@
 		"filters": { "all": "全部", "active": "有效", "upcoming": "即将续费", "ended": "已结束" },
 		"status": { "active": "有效", "scheduled": "尚未开始", "upcoming": "7 天内续费", "ended": "已结束" },
 		"search": "搜索软件名称",
+		"clear": "清除",
 		"deviceFilter": "按设备筛选",
 		"allDevices": "全部设备",
 		"loadFailed": "订阅加载失败，请重试。",

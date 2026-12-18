@@ -1,44 +1,36 @@
-import { GlassSlider } from "@zakisheriff/liquid-glass";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Engine } from "@/api/services/searchService";
 import baiduIcon from "@/assets/search-engines/baidu.svg";
 import bingIcon from "@/assets/search-engines/bing.svg";
 import googleIcon from "@/assets/search-engines/google.svg";
+import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/ui/sheet";
 import { GlassPanel } from "../subscriptions/glass";
+import { EngineGlassSelect } from "./engine-select";
 export function useLabels() {
 	const { t } = useTranslation();
 	return (key: string) => t(`search.${key}`);
 }
 
-/** Explicit keyboard handling also works when the library captures pointer input. */
-export function SearchSlider(props: ComponentProps<typeof GlassSlider>) {
+/** Visible labels live in the page; the slider's own label names it for assistive tech only. */
+export function SearchSlider({
+	"aria-label": label,
+	...props
+}: {
+	min?: number;
+	max?: number;
+	step?: number;
+	value: number;
+	"aria-label": string;
+	onChange: (value: number) => void;
+}) {
 	return (
-		<GlassSlider
-			tint="var(--primary)"
-			{...props}
-			onKeyDown={(event) => {
-				const { min = 0, max = 100, value = 0, step = 1, onChange } = props;
-				const increment = Number(step) || 1;
-				const values: Record<string, number> = {
-					Home: min,
-					End: max,
-					ArrowRight: value + increment,
-					ArrowUp: value + increment,
-					ArrowLeft: value - increment,
-					ArrowDown: value - increment,
-					PageUp: value + increment * 10,
-					PageDown: value - increment * 10,
-				};
-				const next = values[event.key];
-				if (next === undefined) return;
-				event.preventDefault();
-				event.currentTarget.closest(".lg-slider")?.setAttribute("data-keyboard", "");
-				onChange?.(Number(Math.min(max, Math.max(min, next)).toFixed(10)));
-			}}
-		/>
+		<div className="search-slider">
+			<RangeSlider label={label} showValue={false} thumbOutline {...props} />
+		</div>
 	);
 }
 export function SearchSheet({
@@ -148,30 +140,32 @@ export function SearchSelect<T extends string>({
 }
 
 export function EngineSelect({
+	label,
 	value,
 	onChange,
 	disabled,
-	className,
+	className = "w-full",
 }: {
-	value: import("@/api/services/searchService").Engine;
-	onChange: (value: import("@/api/services/searchService").Engine) => void;
+	label?: string;
+	value: Engine;
+	onChange: (value: Engine) => void;
 	disabled?: boolean;
 	className?: string;
 }) {
 	const l = useLabels();
+	const engines = [
+		{ value: "google", label: "Google", icon: googleIcon },
+		{ value: "baidu", label: l("baidu"), icon: baiduIcon },
+		{ value: "bing", label: "Bing", icon: bingIcon },
+	] as const;
 	return (
-		<SearchSelect
-			label={l("engine")}
+		<EngineGlassSelect
+			label={label ?? l("engine")}
 			value={value}
-			onChange={onChange}
+			onValueChange={(next) => onChange(next as Engine)}
 			disabled={disabled}
 			className={className}
-			menuClassName="search-engine-menu"
-			options={[
-				{ value: "google", label: "Google", icon: googleIcon },
-				{ value: "baidu", label: l("baidu"), icon: baiduIcon },
-				{ value: "bing", label: "Bing", icon: bingIcon },
-			]}
+			options={engines.map((engine) => ({ ...engine }))}
 		/>
 	);
 }

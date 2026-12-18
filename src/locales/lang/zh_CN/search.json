@@ -1,5 +1,6 @@
 {
 	"search": {
+		"clear": "清除",
 		"incognito": "无痕搜索",
 		"incognitoHelp": "仅当前页面会话生效，开启后不保存本系统的搜索历史；搜索引擎和浏览器仍可能保留记录。",
 		"bookmarkActions": "收藏操作",

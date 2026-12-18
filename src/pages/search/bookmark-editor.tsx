@@ -1,6 +1,7 @@
-import { GlassInput, GlassSwitch } from "@zakisheriff/liquid-glass";
 import { useEffect, useRef, useState } from "react";
 import searchService, { type Bookmark, type BookmarkInput } from "@/api/services/searchService";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { GlassAction } from "../subscriptions/glass";
 import { errorMessage, metadataCurrent, normalizeWebsiteUrl, safeIcon, validUrl } from "./logic";
 import { OnlineImage, SearchSelect, SearchSheet, useLabels } from "./shared";
@@ -109,20 +110,20 @@ export function BookmarkEditor({ item, close, saved }: { item?: Bookmark; close:
 				<div className="search-field">
 					<span>{l("website")}</span>
 					<GlassInput
-						intensity={1}
+						clearLabel={l("clear")}
 						aria-label={l("website")}
 						autoFocus
 						type="url"
 						maxLength={2048}
 						value={form.url}
 						placeholder="bing.com / https://bing.com"
-						onChange={(e) => {
+						onValueChange={(value) => {
 							sequence.current++;
 							controller.current?.abort();
 							setFetching(false);
 							setError("");
 							patch({
-								url: e.target.value,
+								url: value,
 								metadataFetchedAt: null,
 								...(form.iconSource === "auto" ? { iconUrl: null } : {}),
 								...(form.titleSource === "auto" ? { name: "" } : {}),
@@ -137,26 +138,24 @@ export function BookmarkEditor({ item, close, saved }: { item?: Bookmark; close:
 				<div className="search-field">
 					<span>{l("name")}</span>
 					<GlassInput
-						intensity={1}
+						clearLabel={l("clear")}
 						aria-label={l("name")}
 						maxLength={80}
 						value={form.name}
-						onChange={(e) => patch({ name: e.target.value, titleSource: "custom" })}
+						onValueChange={(value) => patch({ name: value, titleSource: "custom" })}
 					/>
 				</div>
-				<label className="search-check" htmlFor="search-bookmark-auto-title">
-					<span>{l("autoTitle")}</span>
-					<GlassSwitch
-						id="search-bookmark-auto-title"
-						intensity={1}
-						tint="var(--primary)"
-						aria-label={l("autoTitle")}
+				<div className="search-check">
+					<Switch
+						label={l("autoTitle")}
+						labelSide="left"
+						size="sm"
 						checked={form.titleSource === "auto"}
 						onChange={(checked) => {
 							patch({ titleSource: checked ? "auto" : "custom" });
 						}}
 					/>
-				</label>
+				</div>
 				<div className="search-field">
 					<span>{l("icon")}</span>
 					<SearchSelect
@@ -179,14 +178,14 @@ export function BookmarkEditor({ item, close, saved }: { item?: Bookmark; close:
 						<div className="search-field">
 							<span>{l("imageUrl")}</span>
 							<GlassInput
-								intensity={1}
+								clearLabel={l("clear")}
 								aria-label={l("imageUrl")}
 								type="url"
 								maxLength={2048}
 								value={form.iconUrl || ""}
 								placeholder="https://…"
-								onChange={(e) => {
-									patch({ iconUrl: e.target.value || null });
+								onValueChange={(value) => {
+									patch({ iconUrl: value || null });
 									setVerified("");
 									setPreview("");
 								}}
